@@ -14,13 +14,14 @@ NO_START=0
 
 usage() {
   cat <<'USAGE'
-Usage: install.sh [--archive PATH] [--version vX.Y.Z] [--no-start]
+Usage: install.sh [--archive PATH] [--version vX.Y.Z[-betaN]] [--no-start]
 
 Installs netdisk115rs as an auto-starting system service on macOS or Linux.
+Default latest selects the newest published release, including beta versions.
 Environment:
   NETDISK115RS_RELEASE_REPO  GitHub owner/repo (default: canxin121/netdisk115rs-release)
   NETDISK115RS_LOCAL_ARCHIVE Local .tar.gz package, used by CI/offline installs
-  NETDISK115RS_VERSION       Release tag to install (default: latest)
+  NETDISK115RS_VERSION       Release tag to install (default: latest, including beta versions)
   NETDISK115RS_RUN_USER      Account used to run the service (default: invoking user)
   NETDISK115RS_SERVICE_NAME  Linux service name override (CI/testing)
   NETDISK115RS_SERVICE_LABEL macOS launchd label override (CI/testing)
@@ -29,6 +30,107 @@ Environment:
   NETDISK115RS_HEALTH_URL    Service health URL override (CI/testing)
   NETDISK115RS_MAC_APP_PATH  macOS Netdisk115.app install path override (CI/testing)
 USAGE
+}
+
+resolve_latest_release_tag() {
+  local repository="$1" metadata tag
+  if ! metadata="$(curl -fsSL --retry 3 --retry-delay 1 \
+      -H 'Accept: application/vnd.github+json' \
+      -H 'X-GitHub-Api-Version: 2022-11-28' \
+      "https://api.github.com/repos/${repository}/releases?per_page=1")"; then
+    echo "Could not query published GitHub releases. Retry later or use --version v0.1.0-beta1 (or another published tag)." >&2
+    return 65
+  fi
+  # Parse one release without jq/Python. Strings are tokenized before object keys,
+  # so escaped quotes in release notes cannot impersonate tag_name or draft.
+  if ! tag="$(printf '%s' "$metadata" | LC_ALL=C awk '
+    function fail() { invalid = 1; exit 1 }
+    function next_token(    start, c, escaped, hex) {
+      while (substr(json, pos, 1) ~ /[ \t\r\n]/ && pos <= length(json)) pos++
+      if (pos > length(json)) { token = ""; return "end" }
+      c = substr(json, pos++, 1)
+      if (c ~ /[][{}:,]/) { token = c; return "punctuation" }
+      if (c == "\"") {
+        start = pos - 1
+        while (pos <= length(json)) {
+          c = substr(json, pos++, 1)
+          if (c == "\"") { token = substr(json, start, pos - start); return "string" }
+          if (c ~ /[[:cntrl:]]/) fail()
+          if (c == "\\") {
+            escaped = substr(json, pos++, 1)
+            if (escaped == "u") {
+              hex = substr(json, pos, 4)
+              if (length(hex) != 4 || hex ~ /[^0-9a-fA-F]/) fail()
+              pos += 4
+            } else if (escaped !~ /^["\\\/bfnrt]$/) fail()
+          }
+        }
+        fail()
+      }
+      start = pos - 1
+      while (pos <= length(json) && substr(json, pos, 1) !~ /[][{}:, \t\r\n]/) pos++
+      token = substr(json, start, pos - start)
+      if (token == "true" || token == "false" || token == "null") return "literal"
+      if (token ~ /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$/) return "number"
+      fail()
+    }
+    function skip_value(kind, depth,    closing, object, child) {
+      if (depth > 64) fail()
+      if (kind == "string" || kind == "number" || kind == "literal") return
+      if (token != "{" && token != "[") fail()
+      object = token == "{"
+      closing = object ? "}" : "]"
+      child = next_token()
+      if (token == closing) return
+      while (1) {
+        if (object) {
+          if (child != "string") fail()
+          next_token(); if (token != ":") fail()
+          child = next_token()
+        }
+        skip_value(child, depth + 1)
+        next_token()
+        if (token == closing) return
+        if (token != ",") fail()
+        child = next_token()
+      }
+    }
+    { json = json $0 "\n" }
+    END {
+      if (invalid) exit 1
+      pos = 1
+      next_token(); if (token != "[") fail()
+      next_token(); if (token != "{") fail()
+      kind = next_token()
+      while (token != "}") {
+        if (kind != "string") fail()
+        key = token
+        next_token(); if (token != ":") fail()
+        kind = next_token()
+        if (key == "\"tag_name\"") {
+          if (tag_seen++ || kind != "string") fail()
+          tag = substr(token, 2, length(token) - 2)
+        }
+        if (key == "\"draft\"") {
+          if (draft_seen++ || token != "false") fail()
+        }
+        skip_value(kind, 1)
+        next_token()
+        if (token == "}") break
+        if (token != ",") fail()
+        kind = next_token()
+        if (token == "}") fail()
+      }
+      next_token(); if (token != "]") fail()
+      if (next_token() != "end") fail()
+      if (tag_seen != 1 || draft_seen != 1 || tag !~ /^v?[0-9]+\.[0-9]+\.[0-9]+(-beta[1-9][0-9]*)?$/) fail()
+      print tag
+    }
+  ')"; then
+    echo "GitHub returned no supported published release. Use --version v0.1.0-beta1 (or another published tag) explicitly." >&2
+    return 65
+  fi
+  printf '%s\n' "$tag"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -94,10 +196,9 @@ if [[ -n "$ARCHIVE_PATH" ]]; then
 else
   command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 69; }
   if [[ "$VERSION" == latest ]]; then
-    base="https://github.com/${REPO}/releases/latest/download"
-  else
-    base="https://github.com/${REPO}/releases/download/${VERSION}"
+    VERSION="$(resolve_latest_release_tag "$REPO")" || exit 65
   fi
+  base="https://github.com/${REPO}/releases/download/${VERSION}"
   url="${base}/${asset}"
   echo "Downloading $url"
   curl -fL --retry 3 --retry-delay 1 -o "$tmp/$asset" "$url"

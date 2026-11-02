@@ -1,3 +1,10 @@
+<#
+.SYNOPSIS
+Installs netdisk115rs as an auto-starting Windows Service.
+.PARAMETER Version
+Release tag such as v0.1.0 or v0.1.0-beta1. The default latest includes beta releases.
+NETDISK115RS_VERSION accepts the same tags; ArchivePath installs a local package without a release lookup.
+#>
 [CmdletBinding()]
 param(
     [string]$Version = $(if ($env:NETDISK115RS_VERSION) { $env:NETDISK115RS_VERSION } else { "latest" }),
@@ -14,6 +21,31 @@ $StateDir = Join-Path $env:ProgramData "netdisk115rs"
 $Binary = Join-Path $InstallDir "netdisk115rs.exe"
 $Wrapper = Join-Path $InstallDir "netdisk115rs-service.exe"
 $Config = Join-Path $StateDir "config.yaml"
+
+function Resolve-LatestReleaseTag {
+    param([Parameter(Mandatory=$true)][string]$Repository)
+    try {
+        $response = Invoke-RestMethod -Method Get -Uri "https://api.github.com/repos/$Repository/releases?per_page=1" -Headers @{
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+        } -ErrorAction Stop
+        $releases = @($response)
+    } catch {
+        throw "Could not query published GitHub releases. Retry later or use -Version v0.1.0-beta1 (or another published tag)."
+    }
+    $invalidRelease = "GitHub returned no supported published release. Use -Version v0.1.0-beta1 (or another published tag) explicitly."
+    if ($releases.Count -ne 1 -or $null -eq $releases[0]) { throw $invalidRelease }
+    $release = $releases[0]
+    $tagProperty = $release.PSObject.Properties["tag_name"]
+    $draftProperty = $release.PSObject.Properties["draft"]
+    if ($null -eq $tagProperty -or $null -eq $draftProperty) { throw $invalidRelease }
+    $tag = $tagProperty.Value
+    if ($draftProperty.Value -isnot [bool] -or $draftProperty.Value -or
+        $tag -isnot [string] -or $tag -cnotmatch '\Av?[0-9]+\.[0-9]+\.[0-9]+(-beta[1-9][0-9]*)?\z') {
+        throw $invalidRelease
+    }
+    return $tag
+}
 
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
@@ -36,11 +68,10 @@ try {
     if ($ArchivePath) {
         Copy-Item -LiteralPath $ArchivePath -Destination $archive
     } else {
-        $base = if ($Version -eq "latest") {
-            "https://github.com/$Repo/releases/latest/download"
-        } else {
-            "https://github.com/$Repo/releases/download/$Version"
+        if ($Version -eq "latest") {
+            $Version = Resolve-LatestReleaseTag -Repository $Repo
         }
+        $base = "https://github.com/$Repo/releases/download/$Version"
         $url = "$base/$Asset"
         Write-Host "Downloading $url"
         Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $archive

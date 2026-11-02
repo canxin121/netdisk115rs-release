@@ -4,37 +4,31 @@
 
 本仓库用于分发安装脚本、服务组件和预编译 Release。`netdisk115rs` 核心程序以闭源二进制形式发布。
 
-- 最新版本：<https://github.com/canxin121/netdisk115rs-release/releases/latest>
+- 当前测试版本：[v0.1.0-beta1](https://github.com/canxin121/netdisk115rs-release/releases/tag/v0.1.0-beta1)
+- 应用内部版本：`0.1.0`
 - 默认 Web 地址：`http://127.0.0.1:8080`
 - 支持原生系统服务和开机自启动
-- macOS Release 在 Apple Developer ID / notarization 凭据齐全时包含 `/Applications/Netdisk115.app`；否则使用兼容的 backend/service-only 包，并在 Release notes 中明确标注
-- 支持自动升级式安装：再次运行安装脚本即可更新程序
-- Release 下载会自动校验 SHA-256
+- macOS 包提供后端服务与 Web 界面；原生 Finder App 的提供情况以该次发布说明为准
+- 再次运行安装脚本即可更新到最新公开发布版本，包含 Beta 测试版
+- 在线安装自动校验 SHA-256
 
-## v0.8.0 更新
+## 0.1.0 Beta 1
 
-手机浏览器底栏按「文件 → 媒体 → 离线下载 → 更多」排列，顶栏拆为标题行和页面工具行，常用操作使用图标按钮，并修复长文件名与业务卡片的窄屏对齐。视频全屏按比例调整方向，支持横滑进度、左侧上下滑调画面亮度、右侧调音量、双击播放及屏幕锁定；iPhone / iPad 音量仍使用侧键。完整变化、浏览器限制与验收记录见 [v0.8.0 发布说明](releases/v0.8.0.md)。
+本轮公开发布从 `v0.1.0-beta1` 开始。设置改为导航与独立子页面，常用选项直接可见，细节参数放入高级设置；切换页面保留未保存草稿，保存时保留未改动的高级配置。客户端连接简化为一个统一密码，服务地址直接使用实际部署地址，并完善 HTTPS 连接的状态与错误说明。
 
-## v0.6.0 更新
+完整变化、安装包范围和升级说明见 [0.1.0 Beta 1 发布说明](releases/v0.1.0-beta1.md)。
 
-复制直链改成看得懂文件名的路径形状 `https://<主机>/d/影视/电影/家庭影像-2026.mkv?k=<22 位密钥>`，下载器会自动存成正确的文件名；密钥仍是不可猜测的随机能力票据，媒体字节依旧完全不经本服务。同一形状改了路径或文件已改名都会 404，旧形状 `/api/media/t/{token}` 完整保留。手机顶栏动作重新策展：每页最多 3 颗图标 + 1 颗「⋯」（低频动作进具名弹层），按钮统一 44×44 且绝不被裁掉——上一版压得过头时超出左缘的按钮是整颗点不到的。完整变化见 [v0.6.0 发布说明](releases/v0.6.0.md)。
+### 版本规则
 
-## v0.5.0 更新
+应用与 CLI 的内部版本保持 `0.1.0`；公开安装包使用 `v0.1.0-beta1` 标签，后续测试发布依次为 `v0.1.0-beta2` 等。`netdisk115rs --version` 显示 `0.1.0` 属于正常情况，具体测试批次以下载的 Release 标签为准。旧编号的发布说明保留为历史档案，不作为当前版本的安装入口。
 
-手机端每个页面收敛为唯一一行顶栏，其下最多保留一条 44px 紧凑条；多选改为显式模式，勾选框与选择条不再默认出现；网格封面铺满格子且不再遮挡文件名。新增统一的「复制直链」入口（右键菜单、QuickLook、详情、预览、播放器、媒体中心），供第三方播放器与下载器使用。独立 Android 客户端源码并入主仓库，仍为草稿，本版 Release 不包含 APK。完整变化见 [v0.5.0 发布说明](releases/v0.5.0.md)。
+### 现有功能
 
-## v0.4.0 更新
+手机浏览器底栏按「文件 → 媒体 → 离线下载 → 更多」排列，标题与页面操作分行显示。视频全屏保留方向适配、进度与亮度手势、播放控制及屏幕锁定；iPhone / iPad 的系统音量使用设备侧键。
 
+文件与媒体页面提供「复制直链」，链接保留可读文件名，供外部播放器和下载器使用。直链临时有效，文件改名或移动后应重新复制；媒体内容由播放器或下载器直接连接 115 下载。
 
-新增 Rust 分层结构化日志，改进会话、编辑器和播放器可靠性；受管整理采用原生精确映射批量改名，移动逐项确认，并强化索引分页、变更窗口和缓存失效。旧数据库继续保留，日志文件默认关闭。完整变化与自建客户端兼容提示见 [v0.4.0 发布说明](releases/v0.4.0.md)。
-
-## 媒体库维护范围（v0.3.0 起）
-
-媒体中心只保留项目自己的本地索引与媒体资料库：电影、剧集、专辑、歌曲、图片、搜索、同步、备份恢复和跨账号副本管理。
-115 原生观看／我听、旧音乐听单、原生相册及其 API/CLI 已移除；音视频进度只保存到本地，不再同步 115 原生播放历史。
-移除的是程序支持，不会删除原有本地数据库或 115 上的文件、观看记录、听单和相册。
-
-视频清晰度选择、外部播放票据、QuickLook、文件下载和字幕继续保留。完整的兼容性变化与升级说明见 [v0.3.0 发布说明](releases/v0.3.0.md)。
+媒体中心维护项目自己的本地索引与媒体资料库，包括电影、剧集、专辑、歌曲、图片、搜索、同步、备份恢复和跨账号副本管理。115 原生观看／我听、旧音乐听单、原生相册及其 API/CLI 不在维护范围内；音视频进度保存在本地，不同步 115 原生播放历史。这不会删除原有本地数据库或 115 上的文件、观看记录、听单和相册。视频清晰度、外部播放、QuickLook、文件下载和字幕继续保留。
 
 ## 支持平台
 
@@ -42,14 +36,16 @@
 | --- | --- | --- | --- |
 | Linux | x86_64 | `netdisk115rs-linux-x86_64.tar.gz` | systemd |
 | Linux | arm64 | `netdisk115rs-linux-arm64.tar.gz` | systemd |
-| macOS | Intel x86_64 | `netdisk115rs-macos-x86_64.tar.gz` | LaunchDaemon；已签名发布另含 File Provider App |
-| macOS | Apple Silicon arm64 | `netdisk115rs-macos-arm64.tar.gz` | LaunchDaemon；已签名发布另含 File Provider App |
+| macOS | Intel x86_64 | `netdisk115rs-macos-x86_64.tar.gz` | LaunchDaemon（后端服务与 Web） |
+| macOS | Apple Silicon arm64 | `netdisk115rs-macos-arm64.tar.gz` | LaunchDaemon（后端服务与 Web） |
 | Windows | x86_64 | `netdisk115rs-windows-x86_64.zip` | Windows Service |
 | Windows | arm64 | `netdisk115rs-windows-arm64.zip` | Windows Service |
 
 Linux 安装方式要求系统使用 `systemd`。macOS 和 Linux 安装器会在需要时调用 `sudo`；建议以普通登录用户执行安装命令，不要使用 `sudo bash` 直接运行整个安装脚本。默认情况下，后台服务会以执行安装器的用户身份运行。Windows 安装器需要管理员 PowerShell。
 
 ## 快速安装
+
+不传版本参数时，安装器从公开发布列表选择最新发布版本，包含 Beta 测试版。当前为 `v0.1.0-beta1`；需要固定安装这一批次时，使用下文的「安装指定版本」命令。Beta 测试期间可先备份现有配置和数据，再安装到自己的环境验证。
 
 ### macOS
 
@@ -59,7 +55,7 @@ Linux 安装方式要求系统使用 `systemd`。macOS 和 Linux 安装器会在
 curl -fsSL https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main/install.sh | bash
 ```
 
-安装器会自动识别 Intel 或 Apple Silicon，下载对应 Release，校验 SHA-256。包含 `Netdisk115.app` 的 Release 会安装 LaunchDaemon 与 Finder File Provider App；service-only 兼容包则只更新后端与 Web 静态资源。凡公开 Release 包含 App 时，workflow 仍要求 Apple Developer ID 签名并经过 notarization；没有完整 Apple 凭据时不会生成或冒充已签名 App。
+安装器会自动识别 Intel 或 Apple Silicon，下载对应 Release，校验 SHA-256，注册 LaunchDaemon 并安装后端与 Web 静态资源。当前 Beta 1 的 macOS 下载包用于服务与 Web 部署，不包含原生 Finder App。
 
 安装完成后打开：
 
@@ -104,7 +100,7 @@ http://127.0.0.1:8080
 | 内容 | macOS | Linux | Windows |
 | --- | --- | --- | --- |
 | 主程序 | `/usr/local/bin/netdisk115rs` | `/usr/local/bin/netdisk115rs` | `%ProgramFiles%\netdisk115rs\netdisk115rs.exe` |
-| Finder 挂载 App | `/Applications/Netdisk115.app` | — | — |
+| Finder 挂载 App（仅含 App 的发布包） | `/Applications/Netdisk115.app` | — | — |
 | 配置文件 | `/Library/Application Support/netdisk115rs/config.yaml` | `/var/lib/netdisk115rs/config.yaml` | `%ProgramData%\netdisk115rs\config.yaml` |
 | 数据目录 | `/Library/Application Support/netdisk115rs/data` | `/var/lib/netdisk115rs/data` | `%ProgramData%\netdisk115rs\data` |
 | Web 静态资源 | `/Library/Application Support/netdisk115rs/static` | `/var/lib/netdisk115rs/static` | `%ProgramData%\netdisk115rs\static` |
@@ -253,6 +249,17 @@ try {
 ```
 
 修改访问控制后重启服务。
+
+## 客户端连接
+
+在 Web 界面打开「设置 → 客户端连接」，设置一个统一的客户端密码并保存，即可允许已安装的客户端连接此服务。
+
+- 密码至少 8 个字符，使用可打印的 ASCII 字符（英文字母、数字或符号），不能包含空格、制表符或换行。清空密码并保存即可关闭客户端访问。
+- 客户端填写本服务的部署地址与该密码。地址与访问 Web 界面时使用的服务地址一致；如果部署在子路径下，必须保留完整前缀，例如 `https://files.example.com/netdisk`。无需填写 API 路径、连接域或单独的访问票据。
+- 默认账号用于新建的自动连接及默认任务。已有连接保留原先绑定的账号，切换默认账号不会重新绑定已有连接。
+- 客户端密码独立于 Web 登录账号和 WebDAV 凭据。修改密码后，已配置的客户端需要同步更新密码。
+
+如果外网 HTTPS 地址能打开网页却不能连接客户端，请先确认客户端使用的是完整服务地址，并检查反向代理是否把该部署前缀下的接口请求也转发到同一服务。连接失败时结合客户端提示与服务日志区分地址错误、访问未开启和密码错误。
 
 ## 局域网访问
 
@@ -426,9 +433,9 @@ Restart-Service netdisk115rs
 
 ## 升级
 
-再次执行对应平台的一键安装命令即可升级到最新 Release。
+再次执行对应平台的一键安装命令即可更新到最新公开发布版本，包含 Beta 测试版。固定在某次测试发布时，请使用明确的 `--version` 或 `-Version` 参数。
 
-升级时安装器会停止旧服务、替换程序和 Web 静态资源，然后重新启动服务。macOS 还会先退出旧的 Host App / File Provider 进程，完整替换 App bundle，并在新 bundle 的嵌套代码签名验证通过后才删除旧副本；历史 `~/Applications/Netdisk115.app` 开发安装会迁移到 `/Applications`。已有配置和数据会保留。
+升级时安装器会停止旧服务、替换程序和 Web 静态资源，然后重新启动服务。已有配置、账号登录态和数据会保留；只有发布包包含原生 App 时，macOS 安装器才会同时处理 App 更新。安装完成后刷新浏览器，让新的 Web 界面生效。
 
 建议重要部署在升级前自行备份配置和数据目录。
 
@@ -450,10 +457,10 @@ irm https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main/instal
 
 ### macOS / Linux
 
-例如安装 `v0.1.0`：
+固定安装 `v0.1.0-beta1`：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main/install.sh | bash -s -- --version v0.1.0
+curl -fsSL https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main/install.sh | bash -s -- --version v0.1.0-beta1
 ```
 
 ### Windows
@@ -463,7 +470,7 @@ curl -fsSL https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main
 ```powershell
 $script = "$env:TEMP\install-netdisk115rs.ps1"
 irm https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main/install.ps1 -OutFile $script
-& $script -Version v0.1.0
+& $script -Version v0.1.0-beta1
 ```
 
 ## 安装但暂不启动
@@ -484,9 +491,7 @@ irm https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main/instal
 
 ## 手动下载和离线安装
 
-所有正式版本都可以在 Releases 页面下载：
-
-<https://github.com/canxin121/netdisk115rs-release/releases>
+当前测试版本可以在 [v0.1.0-beta1 下载页面](https://github.com/canxin121/netdisk115rs-release/releases/tag/v0.1.0-beta1) 获取。后续公开发布见 [Releases](https://github.com/canxin121/netdisk115rs-release/releases)。请从同一个 Release 下载安装包与 `SHA256SUMS`。
 
 ### macOS / Linux
 
@@ -583,20 +588,11 @@ irm https://raw.githubusercontent.com/canxin121/netdisk115rs-release/main/uninst
 & $script -Purge
 ```
 
-## macOS Release 签名与公证
+## macOS 包与原生 App
 
-GitHub Actions 的普通 CI 会用 ad-hoc 签名构建 `Netdisk115.app`，用于验证 Xcode 构建、打包、安装、重复安装升级和卸载流程。ad-hoc 包不会作为正式 macOS Release 发布。
+当前 `v0.1.0-beta1` 的两个 macOS 包包含后端程序、Web 静态资源和服务组件，不包含原生 Finder App。安装完成后通过浏览器使用；服务部署成功不代表已经安装了 Finder 挂载扩展。
 
-正式 `Release` workflow 对两个 macOS 架构强制执行以下步骤：
-
-1. 从 private `canxin121/netdisk115rs` 的 `macos/signing/DeveloperIDApplication.p12` 导入 Apple 签发的 **Developer ID Application** 证书；
-2. 对 File Provider extension、Host App 和 `netdisk115rs` 后端 Mach-O 分别签名，启用 Hardened Runtime，并验证 Team ID / entitlements；
-3. 把签名后的 App 与后端作为同一 payload 使用 `xcrun notarytool` 提交 Apple notarization；
-4. `stapler` 附加并验证公证票据，`spctl` 通过后才打进 `.tar.gz`；
-5. 安装器 smoke test 再验证签名、公证、服务启动和重复安装升级。
-
-Release 仓库需要配置 `APPLE_TEAM_ID`、`MACOS_DEVELOPER_ID_P12_PASSWORD`、`APPLE_API_KEY_ID`、`APPLE_API_ISSUER_ID`、`APPLE_API_KEY_P8` secrets。缺少任意正式签名材料时，macOS Release job 会失败而不是发布一个 Gatekeeper 会拒绝的 App。
-当前 App Group 使用 `<APPLE_TEAM_ID>.com.netdisk115.fileprovider` 的 macOS Team-ID 前缀形式，因此 Developer ID 直分发不额外依赖 provisioning profile；如果以后改成 `group.*` App Group，则需要同步引入 Apple provisioning profile。
+如果后续发布包含 `Netdisk115.app`，发布说明会明确列出 App 与签名、公证情况。以对应 Release 的文件清单为准。
 
 ## CLI 使用
 
@@ -744,11 +740,13 @@ Windows：
 & "$env:ProgramFiles\netdisk115rs\netdisk115rs.exe" --version
 ```
 
+当前 Beta 序列的内部版本输出为 `0.1.0`。需要区分 Beta 1、Beta 2 等批次时，以安装时指定的 Release 标签及该发布说明为准。
+
 ## Release 安全与完整性
 
 - 在线安装会下载并验证 Release 中的 `SHA256SUMS`；
 - 每个平台使用对应架构的原生二进制；
-- 发布流程会在 Linux x86_64、Linux arm64、macOS Intel、macOS Apple Silicon、Windows x86_64、Windows arm64 上实际完成安装和系统服务启动测试后再发布；
+- 每次发布的安装包范围与验证情况以对应 Release 说明为准；
 - Release 仓库不分发 `netdisk115rs` 核心源码；
 - Release 包中只包含运行所需的二进制、Web 静态资源、示例配置和构建标识等文件。
 
