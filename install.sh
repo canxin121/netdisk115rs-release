@@ -223,7 +223,7 @@ if [[ "$platform" == macos ]]; then
     codesign --verify --deep --strict "$tmp/pkg/Netdisk115.app" || { echo "Netdisk115.app has an invalid code signature" >&2; exit 65; }
     codesign --verify --strict "$tmp/pkg/netdisk115rs" || { echo "netdisk115rs has an invalid macOS code signature" >&2; exit 65; }
   else
-    echo "Warning: this legacy macOS package does not contain Netdisk115.app; installing backend only." >&2
+    echo "This macOS package contains the backend and Web interface; it does not include Netdisk115.app." >&2
   fi
 fi
 

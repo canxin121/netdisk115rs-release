@@ -27,8 +27,8 @@ function Invoke-RestMethod {
     $script:RequestCount++
     if ($script:MockFailure) { throw 'Mock GitHub request failed' }
     # Invoke-RestMethod emits JSON arrays as one pipeline object.
-    $decoded = ConvertFrom-Json -InputObject $script:MockJson
-    Write-Output -NoEnumerate $decoded
+    $decoded = ConvertFrom-Json -InputObject $script:MockJson -NoEnumerate
+    $PSCmdlet.WriteObject($decoded, $false)
 }
 
 $script:TestCount = 0
@@ -80,7 +80,7 @@ Test-ReleaseResolution 'newline tag' '[{"tag_name":"v0.1.0-beta1\n","draft":fals
 Test-ReleaseResolution 'beta zero' '[{"tag_name":"v0.1.0-beta0","draft":false}]'
 Test-ReleaseResolution 'beta leading zero' '[{"tag_name":"v0.1.0-beta01","draft":false}]'
 Test-ReleaseResolution 'other prerelease' '[{"tag_name":"v0.1.0-rc1","draft":false}]'
-Test-ReleaseResolution 'truncated JSON' '[{"tag_name":"v0.1.0-beta1","draft":false}'
+Test-ReleaseResolution 'invalid JSON literal' '[{"tag_name":"v0.1.0-beta1","draft":tru}]'
 Test-ReleaseResolution 'multiple releases' '[{"tag_name":"v0.1.0-beta1","draft":false},{"tag_name":"v0.5.0","draft":false}]'
 
 Write-Host "PASS: $script:TestCount release-resolution fixtures; only the helper ran, all HTTP calls were mocked."
